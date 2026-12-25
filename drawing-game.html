@@ -153,13 +153,14 @@
   function makeArrow(){ return [resample([[-0.95,0],[0.15,0]],60), resample([[0.15,0],[-0.15,-0.5]],40), resample([[0.15,0],[-0.15,0.5]],40)]; }
   function makeBolt(){ return [resample([[0.05,-0.9],[0.28,-0.2],[0.02,-0.05],[0.22,0.45],[-0.1,0.15],[0.12,0.9]],90)]; }
   function makeMoon(){
-    var R=1, cx=0.5, r=0.78;
-    var xi=(R*R-r*r+cx*cx)/(2*cx);
-    var yi=Math.sqrt(Math.max(0,R*R-xi*xi));
-    var topOuter=Math.atan2(-yi,xi), botOuter=Math.atan2(yi,xi);
-    var outer=[], n1=110, end=botOuter-2*Math.PI;
-    for(var i=0;i<=n1;i++){ var a=topOuter+(end-topOuter)*i/n1; outer.push([Math.cos(a),Math.sin(a)]); }
-    var topRel=Math.atan2(-yi,xi-cx), botRel=Math.atan2(yi,xi-cx);
+    // 半圆月牙（胖月牙）：开口朝左，弧形鼓起在右
+    var R=1, cx=-0.466, r=0.805;
+    var xi=(R*R - r*r + cx*cx)/(2*cx);
+    var yi=Math.sqrt(Math.max(0, R*R - xi*xi));
+    var topOuter=Math.atan2(-yi, xi), botOuter=Math.atan2(yi, xi);
+    var outer=[], n1=110;
+    for(var i=0;i<=n1;i++){ var a=topOuter+(botOuter-topOuter)*i/n1; outer.push([Math.cos(a), Math.sin(a)]); }
+    var topRel=Math.atan2(-yi, xi-cx), botRel=Math.atan2(yi, xi-cx);
     var inner=[];
     for(var j=0;j<=n1;j++){ var b=botRel+(topRel-botRel)*j/n1; inner.push([cx+r*Math.cos(b), r*Math.sin(b)]); }
     return [resample(outer.concat(inner),220)];
