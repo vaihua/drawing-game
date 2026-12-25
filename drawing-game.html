@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>简笔画闯关</title>
+<style>
+  :root{
+    --bg1:#6366f1; --bg2:#8b5cf6; --bg3:#ec4899;
+    --ink:#1f2430; --muted:#7a8194; --line:#eef0f6;
+    --accent:#2f6bff; --accent2:#7c5cf6;
+    --ok:#16a34a; --bad:#f97316; --card:#ffffff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+    min-height:100vh;
+    display:flex; justify-content:center;
+    padding:22px 14px 40px;
+  }
+  .app{width:100%; max-width:460px;}
+  header{color:#fff; margin:4px 2px 14px;}
+  header h1{margin:0; font-size:24px; letter-spacing:.5px;}
+  header p{margin:6px 0 0; font-size:13px; opacity:.85;}
+  #dots{display:flex; gap:6px; margin-top:12px; flex-wrap:wrap;}
+  #dots i{width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.35);}
+  #dots i.done{background:#fff;}
+  #dots i.cur{background:#fff; transform:scale(1.45); box-shadow:0 0 0 3px rgba(255,255,255,.35);}
+
+  .card{background:var(--card); border-radius:20px; padding:16px; box-shadow:0 14px 40px rgba(30,20,80,.25);}
+  .level-tag{display:inline-block; font-size:12px; color:var(--accent2); background:#f1eeff; padding:4px 12px; border-radius:999px; font-weight:600;}
+  .prompt{margin:12px 0 2px; font-size:19px; font-weight:700; line-height:1.4;}
+  .prompt .w{color:var(--accent); background:#eef3ff; padding:2px 10px; border-radius:10px;}
+
+  .canvas-wrap{margin-top:14px; border-radius:16px; overflow:hidden; background:#fbfcff; border:1px solid var(--line);}
+  canvas{display:block; touch-action:none; cursor:crosshair;}
+
+  .hint-bar{margin-top:12px; font-size:12.5px; color:var(--muted); background:#f6f7fb; border-radius:12px; padding:10px 12px; line-height:1.5;}
+
+  .result{margin-top:12px; border-radius:14px; padding:14px; background:#f6f7fb; display:none;}
+  .result.show{display:block; animation:pop .25s ease;}
+  @keyframes pop{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+  .row1{display:flex; align-items:center; gap:12px;}
+  .score-num{font-size:34px; font-weight:900; color:var(--accent); line-height:1; min-width:74px;}
+  .score-num small{font-size:14px; font-weight:700; color:var(--muted);}
+  .bar{flex:1; height:10px; background:#e6e9f2; border-radius:999px; overflow:hidden;}
+  .bar>span{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent2),var(--accent)); border-radius:999px; transition:width .5s ease;}
+  .badges{margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;}
+  .badge{font-size:12px; font-weight:600; padding:5px 10px; border-radius:999px; background:#fff; border:1px solid var(--line); color:var(--muted);}
+  .badge.ok{color:var(--ok); border-color:#bbf7d0; background:#f0fdf4;}
+  .badge.warn{color:var(--bad); border-color:#fed7aa; background:#fff7ed;}
+  .badge.star{color:#f59e0b; border-color:#fde68a; background:#fffbeb;}
+  .status{margin-top:10px; font-size:17px; font-weight:800;}
+  .status.pass{color:var(--ok);} .status.fail{color:var(--bad);}
+  .advice{margin-top:6px; font-size:13px; color:var(--muted); line-height:1.5;}
+
+  .controls{display:flex; gap:10px; margin-top:14px;}
+  .controls button{flex:1; border:none; border-radius:13px; padding:13px 0; font-size:15px; font-weight:700; cursor:pointer; transition:transform .06s ease, opacity .15s;}
+  .controls button:active{transform:scale(.96);}
+  #btnHint{background:#efeaff; color:var(--accent2);}
+  #btnCheck{background:var(--accent); color:#fff;}
+  #btnClear{background:#f1f3f8; color:#5b6270;}
+  #btnNext{width:100%; margin-top:12px; border:none; border-radius:14px; padding:15px 0; font-size:16px; font-weight:800; color:#fff; background:linear-gradient(90deg,#16a34a,#22c55e); cursor:pointer; display:none;}
+  #btnNext:active{transform:scale(.98);}
+  .foot{margin-top:14px; text-align:center; font-size:12px; color:rgba(255,255,255,.75);}
+
+  #done{display:none; flex-direction:column; align-items:center; text-align:center; color:#fff; padding-top:60px;}
+  body.done .app{display:none;}
+  body.done #done{display:flex;}
+  #done .big{font-size:60px;}
+  #done h2{margin:12px 0 4px; font-size:26px;}
+  #done p{opacity:.9; font-size:14px;}
+  #done button{margin-top:22px; border:none; border-radius:14px; padding:14px 40px; font-size:16px; font-weight:800; color:var(--accent); background:#fff; cursor:pointer;}
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <h1>🖌️ 简笔画闯关</h1>
+      <p>照着提示词画简笔画，系统会对比你的“画笔路径”和关卡模板</p>
+      <div id="dots"></div>
+    </header>
+
+    <div class="card">
+      <span class="level-tag" id="levelTag">第 1 关 / 共 8 关</span>
+      <div class="prompt" id="prompt">请<span class="w">画一个圆</span></div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="canvas-wrap"><canvas id="cv"></canvas></div>
+      <div class="hint-bar" id="hintBar">提示：点击「提示」查看虚线轮廓，再点一次看动画示范</div>
+
+      <div class="result" id="result">
+        <div class="row1">
+          <div class="score-num"><span id="score">0</span><small>% 相似度</small></div>
+          <div class="bar"><span id="scoreBar"></span></div>
+        </div>
+        <div class="badges" id="badges"></div>
+        <div class="status" id="status">—</div>
+        <div class="advice" id="advice"></div>
+      </div>
+
+      <div class="controls">
+        <button id="btnHint">💡 提示</button>
+        <button id="btnCheck">✔ 验证</button>
+        <button id="btnClear">🧹 重画</button>
+      </div>
+      <button id="btnNext">下一关 ▶</button>
+    </div>
+
+    <div class="foot">手机 / 鼠标 / 触控笔都可以画 · 画大画小都能识别形状</div>
+  </div>
+
+  <div id="done">
+    <div class="big">🎉</div>
+    <h2>全部通关！</h2>
+    <p>累计获得 <b id="doneStars">0</b> 颗星</p>
+    <button id="btnRestart">重新开始</button>
+  </div>
+
+<script>
+(function(){
+  var W=440, H=440;
+  var cv=document.getElementById('cv');
+  var ctx=cv.getContext('2d');
+  var dpr=Math.min(2, window.devicePixelRatio||1);
+  cv.width=W*dpr; cv.height=H*dpr;
+  cv.style.width='100%'; cv.style.aspectRatio='1 / 1';
+
+  // ---------- 形状模板生成（返回 strokes：数组的数组，元素为 [x,y]，以原点为中心、半径约 1） ----------
+  function resample(pts,n){
+    if(!pts||pts.length<2) return pts?pts.slice():[];
+    var lens=[0], total=0;
+    for(var i=1;i<pts.length;i++){ total+=Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]); lens.push(total); }
+    var out=[];
+    for(var k=0;k<n;k++){
+      var t=total*k/(n-1), i=1;
+      while(i<pts.length-1 && lens[i]<t) i++;
+      var d=lens[i]-lens[i-1]||1e-9, f=(t-lens[i-1])/d;
+      out.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f, pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f]);
+    }
+    return out;
+  }
+  function ring(n){ var p=[]; for(var i=0;i<=n;i++){var a=Math.PI*2*i/n; p.push([Math.cos(a),Math.sin(a)]);} return p; }
+  function makeCircle(){ return [resample(ring(220),160)]; }
+  function makeSquare(){ var s=0.7071; return [resample([[s,s],[-s,s],[-s,-s],[s,-s],[s,s]],150)]; }
+  function makeTriangle(){ return [resample([[0,-1],[-0.866,0.5],[0.866,0.5],[0,-1]],150)]; }
+  function makeStar(){ var p=[]; for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5; var r=i%2===0?1:0.5; p.push([Math.cos(a)*r,Math.sin(a)*r]);} p.push(p[0]); return [resample(p,180)]; }
+  function makeHeart(){ var p=[]; for(var i=0;i<=200;i++){var t=Math.PI*2*i/200; var x=16*Math.pow(Math.sin(t),3); var y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)); p.push([x,y]);} return [resample(p,170)]; }
+  function makeArrow(){ return [resample([[-0.95,0],[0.15,0]],60), resample([[0.15,0],[-0.15,-0.5]],40), resample([[0.15,0],[-0.15,0.5]],40)]; }
+  function makeBolt(){ return [resample([[0.05,-0.9],[0.28,-0.2],[0.02,-0.05],[0.22,0.45],[-0.1,0.15],[0.12,0.9]],90)]; }
+  function makeMoon(){
+    var R=1, cx=0.55, r=0.7;
+    var xi=(R*R-r*r+cx*cx)/(2*cx);
+    var yi=Math.sqrt(Math.max(0,R*R-xi*xi));
+    var topOuter=Math.atan2(-yi,xi), botOuter=Math.atan2(yi,xi);
+    var outer=[], n1=110, end=botOuter-2*Math.PI;
+    for(var i=0;i<=n1;i++){ var a=topOuter+(end-topOuter)*i/n1; outer.push([Math.cos(a),Math.sin(a)]); }
+    var topRel=Math.atan2(-yi,xi-cx), botRel=Math.atan2(yi,xi-cx);
+    var inner=[];
+    for(var j=0;j<=n1;j++){ var b=botRel+(topRel-botRel)*j/n1; inner.push([cx+r*Math.cos(b), r*Math.sin(b)]); }
+    return [resample(outer.concat(inner),220)];
+  }
+
+  var LEVELS=[
+    {name:'圆形', prompt:'画一个圆', make:makeCircle, pass:68},
+    {name:'正方形', prompt:'画一个正方形', make:makeSquare, pass:68},
+    {name:'三角形', prompt:'画一个三角形', make:makeTriangle, pass:68},
+    {name:'五角星', prompt:'画一个五角星', make:makeStar, pass:70},
+    {name:'爱心', prompt:'画一个爱心', make:makeHeart, pass:68},
+    {name:'箭头', prompt:'画一个箭头', make:makeArrow, pass:70},
+    {name:'闪电', prompt:'画一道闪电', make:makeBolt, pass:70},
+    {name:'月亮', prompt:'画一个月亮', make:makeMoon, pass:68}
+  ];
+
+  // ---------- 归一化：平移+缩放，使匹配与画大画小无关 ----------
+  function normStrokes(strokes){
+    var cx=0,cy=0,n=0;
+    strokes.forEach(function(s){ s.forEach(function(p){ cx+=p[0]; cy+=p[1]; n++; }); });
+    if(n===0) return {strokes:[],cx:0,cy:0,s:1};
+    cx/=n; cy/=n;
+    var maxR=0;
+    strokes.forEach(function(s){ s.forEach(function(p){ var r=Math.hypot(p[0]-cx,p[1]-cy); if(r>maxR)maxR=r; }); });
+    if(maxR<1e-6) maxR=1;
+    return {strokes: strokes.map(function(s){ return s.map(function(p){ return [(p[0]-cx)/maxR,(p[1]-cy)/maxR]; }); }), cx:cx, cy:cy, s:maxR};
+  }
+  LEVELS.forEach(function(L){ L.strokes=normStrokes(L.make()).strokes; });
+
+  // ---------- 路径对比：对称 Chamfer 距离（对笔顺/笔画拆分不敏感，尺度归一后不变） ----------
+  function segsOf(strokes){ var o=[]; strokes.forEach(function(s){ for(var i=0;i<s.length-1;i++) o.push([s[i],s[i+1]]); }); return o; }
+  function pseg2(px,py,ax,ay,bx,by){
+    var abx=bx-ax, aby=by-ay, apx=px-ax, apy=py-ay, l2=abx*abx+aby*aby, t=0;
+    if(l2>1e-9) t=Math.max(0,Math.min(1,(apx*abx+apy*aby)/l2));
+    var dx=px-(ax+abx*t), dy=py-(ay+aby*t);
+    return dx*dx+dy*dy;
+  }
+  function minToSegsSq(p,segs){ var best=1e9; for(var i=0;i<segs.length;i++){ var a=segs[i][0], b=segs[i][1]; var d=pseg2(p[0],p[1],a[0],a[1],b[0],b[1]); if(d<best)best=d; } return best; }
+  function chamfer(A,B){
+    var as=segsOf(A), bs=segsOf(B), s2t=0,c1=0,t2s=0,c2=0;
+    A.forEach(function(st){ st.forEach(function(p){ s2t+=Math.sqrt(minToSegsSq(p,bs)); c1++; }); });
+    B.forEach(function(st){ st.forEach(function(p){ t2s+=Math.sqrt(minToSegsSq(p,as)); c2++; }); });
+    return { d2t:c1?s2t/c1:0, t2d:c2?t2s/c2:0, d:(s2t+t2s)/((c1+c2)||1) };
+  }
+  function bboxOf(strokes){
+    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    strokes.forEach(function(s){ s.forEach(function(p){ if(p[0]<x0)x0=p[0]; if(p[1]<y0)y0=p[1]; if(p[0]>x1)x1=p[0]; if(p[1]>y1)y1=p[1]; }); });
+    return {x0:x0,y0:y0,x1:x1,y1:y1};
+  }
+
+  // ---------- 状态 ----------
+  var level=0, strokes=[], cur=null, drawing=false;
+  var hintState=0, demo=null, lastTs=0;
+  var result=null, validated=false, checkTimer=null;
+  var starsEarned=[];
+
+  var $=function(id){ return document.getElementById(id); };
+  var elPrompt=$('prompt'), elLevel=$('levelTag'), elDots=$('dots'), elHint=$('hintBar'), elResult=$('result');
+  var elScore=$('score'), elBar=$('scoreBar'), elBadges=$('badges'), elStatus=$('status'), elAdvice=$('advice'), elNext=$('btnNext');
+
+  function tplPt(p){ return [W/2+p[0]*184.8, H/2+p[1]*184.8]; }
+
+  // ---------- 渲染 ----------
+  function drawGuide(){
+    ctx.save();
+    var m=0.62*W, x0=(W-m)/2;
+    ctx.strokeStyle='rgba(15,23,42,0.08)'; ctx.lineWidth=1.5; ctx.setLineDash([6,6]);
+    ctx.strokeRect(x0,x0,m,m); ctx.restore();
+  }
+  function drawGhost(){
+    ctx.save();
+    ctx.strokeStyle='rgba(124,92,246,0.45)'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.setLineDash([8,7]);
+    ctx.beginPath();
+    LEVELS[level].strokes.forEach(function(s){
+      var p=tplPt(s[0]); ctx.moveTo(p[0],p[1]);
+      for(var i=1;i<s.length;i++){ var q=tplPt(s[i]); ctx.lineTo(q[0],q[1]); }
+    });
+    ctx.stroke(); ctx.restore();
+  }
+  function drawDemo(){
+    var d=demo, k=184.8;
+    var n=d.path.length;
+    var lastIdx=Math.min(n-1, Math.floor(d.t*(n-1)));
+    ctx.save();
+    ctx.strokeStyle='rgba(124,92,246,0.9)'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath(); var started=false;
+    for(var i=0;i<=lastIdx;i++){
+      var p=tplPt(d.path[i]);
+      if(d.penUp[i]||!started){ ctx.moveTo(p[0],p[1]); started=true; } else { ctx.lineTo(p[0],p[1]); }
+    }
+    ctx.stroke();
+    var e=tplPt(d.path[lastIdx]);
+    ctx.fillStyle='#ff6b6b'; ctx.beginPath(); ctx.arc(e[0],e[1],7,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  function drawUser(){
+    ctx.save();
+    ctx.strokeStyle='#2f6bff'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.lineJoin='round';
+    strokes.forEach(function(s){
+      if(s.length<2) return;
+      ctx.beginPath(); ctx.moveTo(s[0][0],s[0][1]);
+      for(var i=1;i<s.length;i++) ctx.lineTo(s[i][0],s[i][1]);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function render(){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    drawGuide();
+    if(hintState>=1) drawGhost();
+    if(demo) drawDemo();
+    drawUser();
+  }
+
+  // ---------- 提示：循环 关 → 虚线轮廓 → 动画示范 ----------
+  function startDemo(){
+    var tpl=LEVELS[level].strokes, path=[], penUp=[];
+    tpl.forEach(function(s){ for(var i=0;i<s.length;i++){ path.push(s[i]); penUp.push(i===0); } });
+    demo={path:path,penUp:penUp,t:0,running:true};
+    lastTs=performance.now();
+    requestAnimationFrame(demoTick);
+  }
+  function demoTick(ts){
+    if(!demo||!demo.running){ render(); return; }
+    var dt=Math.max(0,(ts-lastTs)/1000); lastTs=ts;
+    demo.t+=dt/1.5;
+    if(demo.t>=1){ demo.t=1; demo.running=false; }
+    render();
+    if(demo.running) requestAnimationFrame(demoTick);
+  }
+  function cycleHint(){
+    hintState=(hintState+1)%3; demo=null;
+    if(hintState===0) elHint.textContent='提示：点击「提示」查看虚线轮廓，再点一次看动画示范';
+    else if(hintState===1) elHint.textContent='提示：已显示紫色虚线轮廓，照着描一圈；再点一次看动画示范';
+    else { elHint.textContent='提示：动画示范中…（再点一次关闭）'; startDemo(); }
+    render();
+  }
+
+  // ---------- 验证 ----------
+  function check(){
+    clearTimeout(checkTimer);
+    var has=strokes.some(function(s){ return s.length>=2; });
+    if(!has){
+      result={score:0,size:'偏小',sizeClass:'warn',pass:false,stars:0,advice:'还没有画出线条，试着按住拖动手指/鼠标画一个图形'};
+      validated=true; renderResult(); return;
+    }
+    var down=strokes.map(function(s){ return resample(s,110); });
+    var nD=normStrokes(down);
+    var r=chamfer(nD.strokes, LEVELS[level].strokes);
+    var score=Math.round(Math.max(0, 1-r.d/0.6)*100);
+
+    var bb=bboxOf(strokes);
+    var ext=Math.max(bb.x1-bb.x0, bb.y1-bb.y0)/Math.min(W,H);
+    var size='适中', sizeClass='ok';
+    if(ext<0.28){ size='偏小'; sizeClass='warn'; }
+    else if(ext>0.92){ size='偏大'; sizeClass='warn'; }
+
+    var pass=score>=LEVELS[level].pass;
+    var stars=0; if(pass)stars++; if(size==='适中')stars++; if(score>=90)stars++;
+    var advice;
+    if(pass){
+      advice = size==='适中' ? '太棒了，进入下一关吧！' : (size==='偏小' ? '形状对了，但画得偏小，下次可以放大一些' : '形状对了，但画得偏大，下次可以收小一些');
+    } else {
+      if(r.t2d > r.d2t*1.25) advice='有些部分还没画到，按虚线提示补完整';
+      else if(r.d2t > r.t2d*1.25) advice='多画了些线条，尽量贴着虚线描';
+      else advice='形状还差一点，点「提示」照着描一遍';
+    }
+    result={score:score,size:size,sizeClass:sizeClass,pass:pass,stars:stars,advice:advice};
+    validated=true;
+    starsEarned[level]=Math.max(starsEarned[level]||0, stars);
+    renderResult(); renderDots();
+  }
+
+  function renderResult(){
+    if(!result){ elResult.classList.remove('show'); return; }
+    elResult.classList.add('show');
+    elScore.textContent=result.score;
+    elBar.style.width=result.score+'%';
+    elBadges.innerHTML='<span class="badge '+result.sizeClass+'">大小：'+result.size+'</span>'+
+      '<span class="badge star">'+'★'.repeat(result.stars)+'☆'.repeat(3-result.stars)+'</span>';
+    elStatus.textContent=result.pass?'✅ 过关！':'❌ 再试一次';
+    elStatus.className='status '+(result.pass?'pass':'fail');
+    elAdvice.textContent=result.advice;
+    elNext.style.display=result.pass?'block':'none';
+  }
+
+  function renderDots(){
+    var h='';
+    for(var i=0;i<LEVELS.length;i++){
+      var c='';
+      if(i===level) c+='cur';
+      if(starsEarned[i]) c+=' done';
+      h+='<i class="'+c+'"></i>';
+    }
+    elDots.innerHTML=h;
+  }
+
+  function loadLevel(){
+    elLevel.textContent='第 '+(level+1)+' 关 / 共 '+LEVELS.length+' 关';
+    elPrompt.innerHTML='请<span class="w">'+LEVELS[level].prompt+'</span>';
+    strokes=[]; cur=null; result=null; validated=false; hintState=0; demo=null;
+    clearTimeout(checkTimer);
+    elHint.textContent='提示：点击「提示」查看虚线轮廓，再点一次看动画示范';
+    elNext.style.display='none';
+    renderDots(); renderResult(); render();
+  }
+  function next(){
+    level++;
+    if(level>=LEVELS.length){ showDone(); return; }
+    loadLevel();
+  }
+  function showDone(){
+    document.body.classList.add('done');
+    var total=starsEarned.reduce(function(a,b){ return a+b; },0);
+    $('doneStars').textContent=total+' / '+(LEVELS.length*3);
+  }
+
+  // ---------- 绘制交互 ----------
+  function posOf(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*(W/r.width), (e.clientY-r.top)*(H/r.height)]; }
+  cv.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+    demo=null; clearTimeout(checkTimer);
+    if(validated){ strokes=[]; validated=false; result=null; renderResult(); }
+    var p=posOf(e);
+    cur=[p]; strokes.push(cur); drawing=true; render();
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(!drawing) return;
+    var p=posOf(e), last=cur[cur.length-1];
+    if(Math.hypot(p[0]-last[0], p[1]-last[1])>1.5) cur.push(p);
+    render();
+  });
+  function endDraw(){
+    if(!drawing) return;
+    drawing=false; cur=null;
+    if(strokes.length) checkTimer=setTimeout(check,850);
+  }
+  cv.addEventListener('pointerup', endDraw);
+  cv.addEventListener('pointercancel', endDraw);
+
+  $('btnHint').addEventListener('click', cycleHint);
+  $('btnCheck').addEventListener('click', check);
+  $('btnClear').addEventListener('click', function(){ demo=null; clearTimeout(checkTimer); strokes=[]; cur=null; result=null; validated=false; renderResult(); render(); });
+  $('btnNext').addEventListener('click', next);
+  $('btnRestart').addEventListener('click', function(){ document.body.classList.remove('done'); starsEarned=[]; level=0; loadLevel(); });
+
+  loadLevel();
+})();
+</script>
+</body>
+</html>
